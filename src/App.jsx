@@ -1,66 +1,116 @@
+import { useState, useEffect } from "react";
 import "./App.css";
 
 function App() {
+  const [text, setText] = useState("");
+  const [amount, setAmount] = useState("");
+  const [transactions, setTransactions] = useState([]);
+
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("transactions"));
+    if (saved) {
+      setTransactions(saved);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+  }, [transactions]);
+
+  const addTransaction = (e) => {
+    e.preventDefault();
+
+    if (text === "" || amount === "") return;
+
+    const newTransaction = {
+      id: Date.now(),
+      text,
+      amount: Number(amount),
+    };
+
+    setTransactions([...transactions, newTransaction]);
+    setText("");
+    setAmount("");
+  };
+
+  const deleteTransaction = (id) => {
+    setTransactions(
+      transactions.filter((item) => item.id !== id)
+    );
+  };
+
+  const income = transactions
+    .filter((item) => item.amount > 0)
+    .reduce((acc, item) => acc + item.amount, 0);
+
+  const expense = transactions
+    .filter((item) => item.amount < 0)
+    .reduce((acc, item) => acc + item.amount, 0);
+
+  const balance = income + expense;
+
   return (
-    <div className="app">
-      <div className="sidebar">
-        <h2>🌤 Weather App</h2>
+    <div className="container">
+      <h1>💰 Expense Tracker</h1>
 
-        <ul>
-          <li>🏠 Current Weather</li>
-          <li>📅 5 Day Forecast</li>
-          <li>⏰ Hourly Forecast</li>
-          <li>❤️ Favorites</li>
-        </ul>
+      <div className="balance-card">
+        <h3>Current Balance</h3>
+        <h2>₹ {balance}</h2>
       </div>
 
-      <div className="main">
-        <div className="search">
-          <input type="text" placeholder="Search City..." />
-          <button>Search</button>
+      <div className="summary">
+        <div className="income">
+          <h3>Income</h3>
+          <p>₹ {income}</p>
         </div>
 
-        <div className="hero-card">
+        <div className="expense">
+          <h3>Expense</h3>
+          <p>₹ {Math.abs(expense)}</p>
+        </div>
+      </div>
+
+      <form onSubmit={addTransaction}>
+        <input
+          type="text"
+          placeholder="Enter Description"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+
+        <input
+          type="number"
+          placeholder="Amount (+ Income, - Expense)"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+
+        <button>Add Transaction</button>
+      </form>
+
+      <h2 className="history-title">Transaction History</h2>
+
+      {transactions.map((item) => (
+        <div
+          key={item.id}
+          className={`transaction ${
+            item.amount > 0 ? "plus" : "minus"
+          }`}
+        >
+          <span>{item.text}</span>
+
           <div>
-            <h1>Chennai</h1>
-            <p>Monday, 23 June 2026</p>
-            <h2>32°C</h2>
-            <h3>☁ Partly Cloudy</h3>
+            ₹ {item.amount}
+
+            <button
+              className="delete-btn"
+              onClick={() => deleteTransaction(item.id)}
+            >
+              ✖
+            </button>
           </div>
         </div>
-
-        <div className="stats">
-          <div className="card">
-            <h3>Humidity</h3>
-            <p>70%</p>
-          </div>
-
-          <div className="card">
-            <h3>Wind Speed</h3>
-            <p>14 km/h</p>
-          </div>
-
-          <div className="card">
-            <h3>Pressure</h3>
-            <p>1012 hPa</p>
-          </div>
-
-          <div className="card">
-            <h3>Visibility</h3>
-            <p>10 km</p>
-          </div>
-        </div>
-
-        <h2 className="title">5 Day Forecast</h2>
-
-        <div className="forecast">
-          <div className="forecast-card">Mon 🌤 33°C</div>
-          <div className="forecast-card">Tue ☀ 34°C</div>
-          <div className="forecast-card">Wed 🌧 30°C</div>
-          <div className="forecast-card">Thu ☁ 31°C</div>
-          <div className="forecast-card">Fri ☀ 35°C</div>
-        </div>
-      </div>
+      ))}
     </div>
   );
 }
